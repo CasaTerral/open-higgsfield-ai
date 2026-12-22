@@ -1,4 +1,4 @@
-import { generateVideo, getVideoModels, needsApiKey } from '../lib/engine.js';
+import { generateVideo, getEngineId, getVideoModels, needsApiKey, FREE_VIDEO_NOTEBOOK } from '../lib/engine.js';
 import { notifyError } from '../lib/notify.js';
 import { getAspectRatiosForVideoModel, getDurationsForModel, getResolutionsForVideoModel } from '../lib/models.js';
 import { AuthModal } from './AuthModal.js';
@@ -41,6 +41,7 @@ export function VideoStudio() {
         </div>
         <h1 class="text-2xl sm:text-4xl md:text-7xl font-black text-white tracking-widest uppercase mb-4 selection:bg-primary selection:text-black text-center px-4">Video Studio</h1>
         <p class="text-secondary text-sm font-medium tracking-wide opacity-60">Create stunning AI videos from text in seconds</p>
+        ${getEngineId() === 'muapi' ? '' : `<p class="text-secondary text-sm mt-3 text-center px-4">This page needs ComfyUI on your computer. No graphics card? <a href="${FREE_VIDEO_NOTEBOOK}" target="_blank" rel="noopener" class="text-primary underline">Make videos free on Kaggle</a></p>`}
     `;
     container.appendChild(hero);
 

@@ -6,6 +6,7 @@ El estudio no trae modelos: los pide a un "motor". Muapi, el motor original, cob
 |---|---|---|---|
 | **AI Horde** | Gratis | Imagen y Cinema Studio | Nada |
 | **ComfyUI** | Gratis (tu electricidad) | Imagen, Cinema Studio y vídeo | Ordenador con tarjeta gráfica, mejor NVIDIA |
+| **Kaggle** | Gratis, con límite semanal | Vídeo hasta 720p, fuera del estudio | Cuenta con teléfono verificado |
 | **Muapi** | De pago | Nano Banana, Kling, Veo... | Clave y saldo |
 
 Los modelos comerciales (Nano Banana, Midjourney, Kling, Veo, Sora) no tienen versión gratuita aquí. Los motores gratuitos usan modelos abiertos.
@@ -30,7 +31,20 @@ Funciona sin cuenta, con ordenadores de voluntarios.
 - **Privacidad:** los voluntarios pueden ver técnicamente tus textos. No escribas datos personales.
 - **Tamaño:** si la red está saturada, la imagen puede salir más pequeña.
 
-## 3. Imágenes y vídeo con ComfyUI
+## 3. Vídeo sin tarjeta gráfica, con Kaggle
+
+Kaggle presta GPU gratis cada semana (unas 30 horas, según guías de terceros) y no pide tarjeta bancaria. El cuaderno usa Wan 2.2, un modelo abierto.
+
+1. Crea una cuenta en [kaggle.com](https://www.kaggle.com) y verifica tu teléfono.
+2. [Abre el cuaderno en Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/CasaTerral/open-higgsfield-ai/blob/main/notebooks/video-gratis.ipynb).
+3. En **Settings**, elige **Accelerator: GPU T4 x2** y activa **Internet**.
+4. Escribe tu idea en `TEXTOS` y pulsa **Run All**.
+5. Cuando funcione, cambia `CALIDAD` a `"alta"` para 720p. Tarda mucho más: usa **Save Version > Save & Run All** y podrás cerrar la página.
+6. Descarga los vídeos desde **Output**. Apaga la sesión al terminar para no gastar tu cupo.
+
+Para más control, crea primero la imagen en el estudio, súbela a Kaggle y pon su ruta en `IMAGEN`: el cuaderno la anima.
+
+## 4. Imágenes y vídeo con ComfyUI (solo con tarjeta gráfica)
 
 1. Instala [ComfyUI](https://www.comfy.org/download) y ábrelo. El estudio lo busca en `http://127.0.0.1:8188`. Si tu versión usa otro puerto, arranca el estudio con `COMFY_URL=http://127.0.0.1:PUERTO npm run dev`.
 2. **Imagen:** pon un modelo completo (`.safetensors`), por ejemplo SDXL, en `ComfyUI/models/checkpoints`.

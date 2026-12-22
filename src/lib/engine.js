@@ -26,6 +26,9 @@ export const getCinemaModel = () => current().cinemaModel;
 // AI Horde has no video, so every free setup makes video with ComfyUI.
 export const getVideoModels = () => getEngineId() === 'muapi' ? t2vModels : comfyVideoModels;
 
+// Runs the bundled notebook on Kaggle's free GPUs.
+export const FREE_VIDEO_NOTEBOOK = 'https://www.kaggle.com/kernels/welcome?src=https://github.com/CasaTerral/open-higgsfield-ai/blob/main/notebooks/video-gratis.ipynb';
+
 export const needsApiKey = () => getEngineId() === 'muapi' && !localStorage.getItem('muapi_key');
 
 export const generateImage = (params) => current().client.generateImage(params);

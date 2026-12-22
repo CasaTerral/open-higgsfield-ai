@@ -43,6 +43,7 @@ The app is free, but it needs an engine to run the models. Pick one in **Setting
 |---|---|---|---|
 | **AI Horde** (default) | Free | Images, Cinema Studio | Nothing. Queues can pass 30 minutes without a [free key](https://aihorde.net/register) |
 | **ComfyUI** | Free | Images, Cinema Studio, video | ComfyUI running on your own GPU |
+| **Kaggle** ([notebook](notebooks/video-gratis.ipynb)) | Free, weekly GPU quota | Video up to 720p, outside the app | Phone-verified Kaggle account |
 | **Muapi.ai** | Paid per generation | Nano Banana, Kling, Veo and other commercial models | API key and credit |
 
 Guía paso a paso en español: [docs/GUIA-GRATIS.md](docs/GUIA-GRATIS.md)
