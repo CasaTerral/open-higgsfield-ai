@@ -1,3 +1,5 @@
+import { hordeImageModels, comfyImageModels, comfyVideoModels } from './freeModels.js';
+
 // Auto-generated from models_dump.json
 export const t2iModels = [
   {
@@ -2008,7 +2010,7 @@ export const t2iModels = [
   }
 ];
 
-export const getModelById = (id) => t2iModels.find(m => m.id === id);
+export const getModelById = (id) => [...t2iModels, ...hordeImageModels, ...comfyImageModels].find(m => m.id === id);
 
 export const getAspectRatiosForModel = (modelId) => {
   const model = getModelById(modelId);
@@ -2400,7 +2402,7 @@ export const t2vModels = [
   }
 ];
 
-export const getVideoModelById = (id) => t2vModels.find(m => m.id === id);
+export const getVideoModelById = (id) => [...t2vModels, ...comfyVideoModels].find(m => m.id === id);
 
 export const getAspectRatiosForVideoModel = (modelId) => {
   const model = getVideoModelById(modelId);

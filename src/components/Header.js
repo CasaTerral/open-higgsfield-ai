@@ -1,3 +1,5 @@
+import { SettingsModal } from './SettingsModal.js';
+
 export function Header(navigate) {
     const header = document.createElement('header');
     header.className = 'w-full flex flex-col z-50 sticky top-0';
@@ -65,16 +67,14 @@ export function Header(navigate) {
 
     const keyBtn = document.createElement('button');
     keyBtn.className = 'p-2 text-secondary hover:text-white transition-colors';
-    keyBtn.title = 'Update API Key';
+    keyBtn.title = 'Settings';
+    keyBtn.setAttribute('aria-label', 'Settings');
     keyBtn.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3m-3-3l-2.25-2.25"/>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>
         </svg>
     `;
-    keyBtn.onclick = () => {
-        localStorage.removeItem('muapi_key');
-        window.location.reload();
-    };
+    keyBtn.onclick = () => document.body.appendChild(SettingsModal());
 
     rightPart.appendChild(keyBtn);
 

@@ -35,12 +35,24 @@ The **Cinema Studio** offers precise control over the virtual camera, translatin
 | **Focal Lengths** | 8mm (Ultra-Wide), 14mm, 24mm, 35mm (Human Eye), 50mm (Portrait), 85mm (Tight Portrait) |
 | **Apertures** | f/1.4 (Shallow DoF), f/4 (Balanced), f/11 (Deep Focus) |
 
+## 💸 Generation engines
+
+The app is free, but it needs an engine to run the models. Pick one in **Settings**:
+
+| Engine | Cost | Does | Needs |
+|---|---|---|---|
+| **AI Horde** (default) | Free | Images, Cinema Studio | Nothing. Queues can pass 30 minutes without a [free key](https://aihorde.net/register) |
+| **ComfyUI** | Free | Images, Cinema Studio, video | ComfyUI running on your own GPU |
+| **Muapi.ai** | Paid per generation | Nano Banana, Kling, Veo and other commercial models | API key and credit |
+
+Guía paso a paso en español: [docs/GUIA-GRATIS.md](docs/GUIA-GRATIS.md)
+
 ## 🚀 Quick Start
 
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v18+)
-- A [Muapi.ai](https://muapi.ai) API key
+- Optional: a [Muapi.ai](https://muapi.ai) API key, only for the paid models
 
 ### Setup
 
@@ -56,7 +68,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser. You'll be prompted to enter your Muapi API key on first use.
+Open `http://localhost:5173` in your browser. Images work straight away through AI Horde.
 
 ### Production Build
 
@@ -78,6 +90,9 @@ src/
 │   ├── SettingsModal.js   # Settings panel for API key management
 │   └── Sidebar.js        # Navigation sidebar
 ├── lib/
+│   ├── engine.js         # Routes requests to the chosen engine
+│   ├── horde.js          # AI Horde client (free)
+│   ├── comfy.js          # ComfyUI client (free, local)
 │   ├── muapi.js          # API client (submit + poll pattern, x-api-key auth)
 │   └── models.js         # Model definitions with endpoint mappings
 ├── styles/
@@ -90,7 +105,7 @@ src/
 
 ## 🔌 API Integration
 
-The app communicates with [Muapi.ai](https://muapi.ai) using a two-step pattern:
+With the paid engine, the app communicates with [Muapi.ai](https://muapi.ai) using a two-step pattern:
 
 1. **Submit** — `POST /api/v1/{model-endpoint}` with prompt and parameters
 2. **Poll** — `GET /api/v1/predictions/{request_id}/result` until status is `completed`

@@ -1,5 +1,7 @@
-import { muapi } from '../lib/muapi.js';
-import { t2iModels, getAspectRatiosForModel } from '../lib/models.js';
+import { generateImage, getImageModels, needsApiKey } from '../lib/engine.js';
+import { getAspectRatiosForModel } from '../lib/models.js';
+import { restoreMedia } from '../lib/mediaStore.js';
+import { notifyError } from '../lib/notify.js';
 import { AuthModal } from './AuthModal.js';
 
 export function ImageStudio() {
@@ -7,6 +9,7 @@ export function ImageStudio() {
     container.className = 'w-full h-full flex flex-col items-center justify-center bg-app-bg relative p-4 md:p-6 overflow-y-auto custom-scrollbar overflow-x-hidden';
 
     // --- State ---
+    const t2iModels = getImageModels();
     const defaultModel = t2iModels[0];
     let selectedModel = defaultModel.id;
     let selectedModelName = defaultModel.name;
@@ -461,7 +464,8 @@ export function ImageStudio() {
             const blobUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = blobUrl;
-            a.download = filename;
+            // Free engines return WebP or PNG, not JPEG
+            a.download = filename.replace(/\.jpg$/, { 'image/webp': '.webp', 'image/png': '.png' }[blob.type] || '.jpg');
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -475,12 +479,13 @@ export function ImageStudio() {
     // --- Load history from localStorage ---
     try {
         const saved = JSON.parse(localStorage.getItem('muapi_history') || '[]');
-        if (saved.length > 0) {
-            saved.forEach(e => generationHistory.push(e));
+        restoreMedia(saved).then(entries => {
+            if (entries.length === 0) return;
+            generationHistory.push(...entries);
             historySidebar.classList.remove('translate-x-full', 'opacity-0');
             historySidebar.classList.add('translate-x-0', 'opacity-100');
             renderHistory();
-        }
+        });
     } catch (e) { /* ignore */ }
 
     // --- Button Handlers ---
@@ -517,8 +522,7 @@ export function ImageStudio() {
         if (!prompt) return;
 
         // Lazy API Key Check
-        const apiKey = localStorage.getItem('muapi_key');
-        if (!apiKey) {
+        if (needsApiKey()) {
             AuthModal(() => {
                 // Key saved, now trigger generation
                 generateBtn.click();
@@ -533,10 +537,11 @@ export function ImageStudio() {
         generateBtn.innerHTML = `<span class="animate-spin inline-block mr-2 text-black">◌</span> Generating...`;
 
         try {
-            const res = await muapi.generateImage({
+            const res = await generateImage({
                 prompt,
                 model: selectedModel,
-                aspect_ratio: selectedAr
+                aspect_ratio: selectedAr,
+                onProgress: (text) => { generateBtn.textContent = text; }
             });
 
             console.log('[ImageStudio] Full response:', res);
@@ -546,6 +551,7 @@ export function ImageStudio() {
                 addToHistory({
                     id: res.id || Date.now().toString(),
                     url: res.url,
+                    mediaId: res.mediaId,
                     prompt: prompt,
                     model: selectedModel,
                     aspect_ratio: selectedAr,
@@ -560,11 +566,8 @@ export function ImageStudio() {
             }
         } catch (e) {
             console.error(e);
-            generateBtn.innerHTML = `Error: ${e.message.slice(0, 40)}`;
-            setTimeout(() => {
-                generateBtn.innerHTML = `Generate ✨`;
-                generateBtn.disabled = false;
-            }, 3000);
+            notifyError(e.message);
+            hero.classList.remove('opacity-0', 'scale-95', '-translate-y-10', 'pointer-events-none');
         } finally {
             generateBtn.disabled = false;
             generateBtn.innerHTML = `Generate ✨`;

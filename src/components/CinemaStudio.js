@@ -1,5 +1,7 @@
 
-import { muapi } from '../lib/muapi.js';
+import { generateImage, getCinemaModel, getEngineId, needsApiKey } from '../lib/engine.js';
+import { restoreMedia } from '../lib/mediaStore.js';
+import { notifyError } from '../lib/notify.js';
 import { CameraControls } from './CameraControls.js';
 import { buildNanoBananaPrompt, CAMERA_MAP, LENS_MAP } from '../lib/promptUtils.js';
 import { AuthModal } from './AuthModal.js';
@@ -179,6 +181,8 @@ export function CinemaStudio() {
     resBtn.onclick = () => {
         createDropdown(['1K', '2K', '4K'], resBtn.dataset.value, (val) => { updateResBtn(val); }, resBtn);
     };
+    // Free models render at their native size, so the picker would do nothing.
+    if (getEngineId() !== 'muapi') resBtn.style.display = 'none';
     settingsToolbar.appendChild(resBtn);
 
     leftColumn.appendChild(settingsToolbar);
@@ -377,10 +381,11 @@ export function CinemaStudio() {
     // Load saved history
     try {
         const saved = JSON.parse(localStorage.getItem('cinema_history') || '[]');
-        if (saved.length > 0) {
-            saved.forEach(e => generationHistory.push(e));
+        restoreMedia(saved).then(entries => {
+            if (entries.length === 0) return;
+            generationHistory.push(...entries);
             renderHistory();
-        }
+        });
     } catch (e) { }
 
     // Actions
@@ -400,7 +405,7 @@ export function CinemaStudio() {
             const blobUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = blobUrl;
-            a.download = `cinema-shot-${Date.now()}.jpg`;
+            a.download = `cinema-shot-${Date.now()}${{ 'image/webp': '.webp', 'image/png': '.png' }[blob.type] || '.jpg'}`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -417,8 +422,7 @@ export function CinemaStudio() {
         const basePrompt = textarea.value.trim();
         if (!basePrompt) return;
 
-        const apiKey = localStorage.getItem('muapi_key');
-        if (!apiKey) {
+        if (needsApiKey()) {
             AuthModal(() => generateBtn.click());
             return;
         }
@@ -436,18 +440,20 @@ export function CinemaStudio() {
         );
 
         try {
-            const res = await muapi.generateImage({
-                model: 'nano-banana-pro',
+            const res = await generateImage({
+                model: getCinemaModel(),
                 prompt: finalPrompt,
                 aspect_ratio: currentSettings.aspect_ratio,
                 resolution: (resBtn.dataset.value || '1k').toLowerCase(),
-                negative_prompt: "blurry, low quality, distortion, bad composition"
+                negative_prompt: "blurry, low quality, distortion, bad composition",
+                onProgress: (text) => { generateBtn.textContent = text; }
             });
 
             if (res && res.url) {
                 // Save to history
                 addToHistory({
                     url: res.url,
+                    mediaId: res.mediaId,
                     timestamp: Date.now(),
                     settings: {
                         prompt: basePrompt,
@@ -463,7 +469,7 @@ export function CinemaStudio() {
 
         } catch (e) {
             console.error(e);
-            alert('Generation Failed: ' + e.message);
+            notifyError(e.message);
         } finally {
             generateBtn.disabled = false;
             generateBtn.innerHTML = `GENERATE ✨`;

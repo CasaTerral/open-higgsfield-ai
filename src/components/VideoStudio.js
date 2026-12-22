@@ -1,5 +1,6 @@
-import { muapi } from '../lib/muapi.js';
-import { t2vModels, getAspectRatiosForVideoModel, getDurationsForModel, getResolutionsForVideoModel } from '../lib/models.js';
+import { generateVideo, getVideoModels, needsApiKey } from '../lib/engine.js';
+import { notifyError } from '../lib/notify.js';
+import { getAspectRatiosForVideoModel, getDurationsForModel, getResolutionsForVideoModel } from '../lib/models.js';
 import { AuthModal } from './AuthModal.js';
 
 export function VideoStudio() {
@@ -7,6 +8,7 @@ export function VideoStudio() {
     container.className = 'w-full h-full flex flex-col items-center justify-center bg-app-bg relative p-4 md:p-6 overflow-y-auto custom-scrollbar overflow-x-hidden';
 
     // --- State ---
+    const t2vModels = getVideoModels();
     const defaultModel = t2vModels[0];
     let selectedModel = defaultModel.id;
     let selectedModelName = defaultModel.name;
@@ -491,8 +493,7 @@ export function VideoStudio() {
         const prompt = textarea.value.trim();
         if (!prompt) return;
 
-        const apiKey = localStorage.getItem('muapi_key');
-        if (!apiKey) {
+        if (needsApiKey()) {
             AuthModal(() => generateBtn.click());
             return;
         }
@@ -507,6 +508,7 @@ export function VideoStudio() {
                 prompt,
                 model: selectedModel,
                 aspect_ratio: selectedAr,
+                onProgress: (text) => { generateBtn.textContent = text; }
             };
 
             const durations = getDurationsForModel(selectedModel);
@@ -518,7 +520,7 @@ export function VideoStudio() {
             const model = t2vModels.find(m => m.id === selectedModel);
             if (model?.inputs?.quality) params.quality = model.inputs.quality.default;
 
-            const res = await muapi.generateVideo(params);
+            const res = await generateVideo(params);
 
             console.log('[VideoStudio] Full response:', res);
 
@@ -539,11 +541,8 @@ export function VideoStudio() {
             }
         } catch (e) {
             console.error(e);
-            generateBtn.innerHTML = `Error: ${e.message.slice(0, 40)}`;
-            setTimeout(() => {
-                generateBtn.innerHTML = `Generate ✨`;
-                generateBtn.disabled = false;
-            }, 3000);
+            notifyError(e.message);
+            hero.classList.remove('opacity-0', 'scale-95', '-translate-y-10', 'pointer-events-none');
         } finally {
             generateBtn.disabled = false;
             generateBtn.innerHTML = `Generate ✨`;

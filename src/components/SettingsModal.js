@@ -1,92 +1,64 @@
+import { getEngineId } from '../lib/engine.js';
+
+const FIELD = 'w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-muted focus:outline-none focus:border-primary/50';
+
+const option = (id, title, badge, description, field) => `
+    <label class="block border border-white/10 rounded-2xl p-4 cursor-pointer hover:bg-white/5">
+        <span class="flex items-center gap-3">
+            <input type="radio" name="engine" value="${id}" class="accent-[#d9ff00]">
+            <span class="font-bold text-white text-sm">${title}</span>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${badge === 'Free' ? 'bg-primary/10 text-primary' : 'bg-white/10 text-secondary'}">${badge}</span>
+        </span>
+        <span class="block text-xs text-secondary mt-2 mb-3">${description}</span>
+        ${field}
+    </label>
+`;
+
 export function SettingsModal(onClose) {
     const overlay = document.createElement('div');
-    overlay.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-50';
-    overlay.style.position = 'fixed';
-    overlay.style.top = '0';
-    overlay.style.left = '0';
-    overlay.style.right = '0';
-    overlay.style.bottom = '0';
-    overlay.style.backgroundColor = 'rgba(0,0,0,0.8)';
-    overlay.style.display = 'flex';
-    overlay.style.alignItems = 'center';
-    overlay.style.justifyContent = 'center';
-    overlay.style.zIndex = '100';
+    overlay.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4';
 
-    const modal = document.createElement('div');
-    modal.className = 'bg-card p-6 rounded-xl border border-border-color w-96 glass';
-    modal.style.background = 'var(--bg-card)';
-    modal.style.padding = '1.5rem';
-    modal.style.borderRadius = 'var(--border-radius-xl)';
-    modal.style.border = '1px solid var(--border-color)';
-    modal.style.width = '24rem';
+    const modal = document.createElement('form');
+    modal.className = 'w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar bg-panel-bg border border-white/10 rounded-3xl p-6 flex flex-col gap-3';
+    modal.innerHTML = `
+        <h2 class="text-xl font-black text-white mb-1">Generation engine</h2>
+        ${option('horde', 'AI Horde', 'Free',
+            'Images made by volunteers\' GPUs. No account, no GPU. The queue can take 30 minutes or more without a key, and volunteers can technically see your prompts, so keep private data out.',
+            `<input name="horde_key" type="password" autocomplete="off" aria-label="AI Horde key" placeholder="Optional free key from aihorde.net/register" class="${FIELD}">`)}
+        ${option('comfy', 'ComfyUI', 'Free',
+            'Images and video on your own graphics card. Private and unlimited. ComfyUI must be running.',
+            `<input name="comfy_url" type="url" aria-label="ComfyUI address" placeholder="Default: http://127.0.0.1:8188" class="${FIELD}">`)}
+        ${option('muapi', 'Muapi.ai', 'Paid',
+            'Commercial models such as Nano Banana, Kling and Veo. Muapi charges you for each generation.',
+            `<input name="muapi_key" type="password" autocomplete="off" aria-label="Muapi key" placeholder="Muapi API key" class="${FIELD}">`)}
+        <div class="flex justify-end gap-2 mt-2">
+            <button type="button" data-cancel class="px-5 py-2.5 rounded-xl text-sm text-white hover:bg-white/5">Cancel</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm bg-primary text-black font-bold">Save</button>
+        </div>
+    `;
+    overlay.appendChild(modal);
 
-    const title = document.createElement('h2');
-    title.textContent = 'Settings';
-    title.className = 'text-xl font-bold mb-4';
-    title.style.marginBottom = '1rem';
+    const fields = ['horde_key', 'comfy_url', 'muapi_key'];
+    fields.forEach(name => { modal.elements[name].value = localStorage.getItem(name) || ''; });
+    modal.elements.engine.value = getEngineId();
 
-    const label = document.createElement('label');
-    label.textContent = 'Muapi API Key';
-    label.className = 'block text-sm text-secondary mb-2';
-
-    const input = document.createElement('input');
-    input.type = 'password';
-    input.className = 'w-full mb-4 p-2 rounded bg-input border border-border-color';
-    input.value = localStorage.getItem('muapi_key') || '';
-    input.placeholder = 'sk-...';
-    input.style.width = '100%';
-    input.style.marginBottom = '1rem';
-
-    const btnContainer = document.createElement('div');
-    btnContainer.className = 'flex justify-end gap-2';
-    btnContainer.style.display = 'flex';
-    btnContainer.style.justifyContent = 'flex-end';
-    btnContainer.style.gap = '0.5rem';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = 'Cancel';
-    cancelBtn.className = 'px-4 py-2 rounded hover:bg-white/5';
-    cancelBtn.onclick = () => {
-        document.body.removeChild(overlay);
+    const close = () => {
+        overlay.remove();
         if (onClose) onClose();
     };
 
-    const saveBtn = document.createElement('button');
-    saveBtn.textContent = 'Save';
-    saveBtn.className = 'px-4 py-2 rounded bg-primary text-black font-medium';
-    saveBtn.style.backgroundColor = 'var(--color-primary)';
-    saveBtn.style.color = 'black';
-    saveBtn.style.fontWeight = '500';
-
-    saveBtn.onclick = () => {
-        const key = input.value.trim();
-        if (key) {
-            localStorage.setItem('muapi_key', key);
-            alert('API Key saved!');
-            document.body.removeChild(overlay);
-            if (onClose) onClose();
-        } else {
-            alert('Please enter a valid key');
-        }
+    modal.onsubmit = (e) => {
+        e.preventDefault();
+        fields.forEach(name => {
+            const value = modal.elements[name].value.trim();
+            if (value) localStorage.setItem(name, value);
+            else localStorage.removeItem(name);
+        });
+        localStorage.setItem('engine', modal.elements.engine.value);
+        window.location.reload(); // the studios read the engine when they are built
     };
-
-    modal.appendChild(title);
-    modal.appendChild(label);
-    modal.appendChild(input);
-
-    btnContainer.appendChild(cancelBtn);
-    btnContainer.appendChild(saveBtn);
-    modal.appendChild(btnContainer);
-
-    overlay.appendChild(modal);
-
-    // Close on outside click
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-            document.body.removeChild(overlay);
-            if (onClose) onClose();
-        }
-    });
+    modal.querySelector('[data-cancel]').onclick = close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
 
     return overlay;
 }
